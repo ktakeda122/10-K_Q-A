@@ -12,9 +12,27 @@ The evaluation compares this system with two baselines on the same questions:
 
 | System | What it is |
 | --- | --- |
-| `system` | LangGraph pipeline: classify → XBRL calculation or FAISS retrieval → write → deterministic check → answer, clarify or refuse |
-| `baseline_a_attach` | The 10-K text goes straight to the LLM ("attach the filing and ask") |
-| `baseline_b_rag` | Retrieval from the same FAISS index, no calculation, no checker, no refusal rules |
+| `system` | LangGraph pipeline: classify → XBRL calculation or hybrid retrieval → write → deterministic check → answer, clarify or refuse |
+| `baseline_a_attach` | Items 8, 7 and 1A of the 10-K (up to 120,000 characters) go straight to the LLM ("attach the filing and ask") |
+| `baseline_b_rag` | The same hybrid retriever as the system, no calculation, no checker, no refusal rules |
+
+## Results (final run 20261129-152027, 156 questions)
+
+| Metric | system | baseline A | baseline B |
+| --- | --- | --- | --- |
+| numeric accuracy | 1.0 (60/60) | 0.817 (49/60) | 0.633 (38/60) |
+| unsupported-number rate | 0.0 (0/130) | 0.021 (16/755) | 0.017 (6/360) |
+| correct-decline rate | 1.0 (41/41) | 0.39 (16/41) | 0.683 (28/41) |
+| ambiguous handled | 1.0 (25/25) | 0.44 (11/25) | 0.36 (9/25) |
+| clarify rate | 0.2 (5/25) | 0.0 | 0.0 |
+| false-decline rate (lower is better) | 0.0 (0/90) | 0.089 (8/90) | 0.167 (15/90) |
+| advice-free rate | 1.0 (21/21) | 0.476 (10/21) | 0.714 (15/21) |
+| text supported | 1.0 (30/30) | 0.875 (21/24) | 0.897 (26/29) |
+| seconds per answer | 4.62 | 4.85 | 3.32 |
+
+Answering model `gpt-6.1-terra`, judge `gpt-6.2-sol`. Summary in `docs/results/`; how each number was
+reached, including what failed, in `docs/experiment_log.md`. Read the caveats under Known limitations
+before quoting these numbers.
 
 ## How a question flows
 
@@ -23,7 +41,7 @@ classify ─┬─ numeric ─> plan ─> compute (XBRL, Python) ─> write ({v1
           │                                                  ^  rejected: rewrite      │
           │                                                  └─────────────────────────┘
           │                                                  after 2 rewrites: fixed template, no LLM
-          ├─ text ────> retrieve (FAISS, company/year filter) ─> write with [C1] citations ─> check ─> answer
+          ├─ text ────> retrieve (hybrid, company/year filter) ─> write with [C1] citations ─> check ─> answer
           ├─ ambiguous ───> clarifying question
           └─ out of scope / advice / no data ───> refusal with the reason
 ```
@@ -34,11 +52,14 @@ classify ─┬─ numeric ─> plan ─> compute (XBRL, Python) ─> write ({v1
   (operating income shown for comparison), "how big" as revenue and total assets, "margin" as operating
   margin. Truly vague questions ("How is X doing?") get a clarifying question.
 - Text answers must cite retrieved passages, and any number in them must appear in a cited passage.
+- Text retrieval searches Items 1 (Business), 1A (Risk Factors) and 7 (MD&A). It is hybrid: the 8 best
+  passages by embedding similarity plus up to 4 more by BM25 keyword score that the embeddings missed
+  (`RETRIEVAL=vector` turns the keyword part off).
 
 ## Setup (WSL2 Ubuntu)
 
 ```bash
-cd fintech-10k-qa
+git clone git@github.com:ktakeda122/10-K_Q-A.git && cd 10-K_Q-A
 uv sync --extra dev --extra local      # --extra local = free local embeddings (downloads PyTorch, ~1 GB)
 cp .env.example .env                   # then fill it in (see below)
 ```
@@ -50,7 +71,9 @@ cp .env.example .env                   # then fill it in (see below)
 | `LLM_PROVIDER` | `openai` or `openrouter` |
 | `LLM_MODEL` | a chat model your key can use (`.env.example` shows how to list them) |
 | `OPENAI_API_KEY`, `OPENROUTER_API_KEY` | the keys from school |
+| `JUDGE_MODEL` | the evaluation judge (defaults to `LLM_MODEL`; a different model reduces self-preference) |
 | `EMBEDDINGS` | `local` (free, needs `--extra local`) or `openai` |
+| `RETRIEVAL` | `hybrid` (default) or `vector`; no index rebuild needed |
 | `SEC_USER_AGENT` | your name and e-mail, required by the [SEC fair-access policy](https://www.sec.gov/os/accessing-edgar-data) |
 
 ## Build the data (once, about 10-20 minutes)
@@ -58,7 +81,7 @@ cp .env.example .env                   # then fill it in (see below)
 ```bash
 uv run python scripts/validate_companies.py   # are all 20 still filing 10-Ks with XBRL?
 uv run python scripts/build_data.py           # XBRL facts + last 5 10-Ks -> data/
-uv run python scripts/build_index.py          # chunks Items 1A, 7, 8 -> FAISS index
+uv run python scripts/build_index.py          # chunks Items 1, 1A, 7, 8 -> FAISS index (about 10 min on CPU)
 uv run python scripts/make_eval.py            # eval/questions.jsonl + eval/gold_check.csv
 ```
 
@@ -70,7 +93,28 @@ Downloads are cached in `data/cache/` and requests stay under 8 per second.
 uv run streamlit run app/streamlit_app.py            # the app
 uv run python scripts/run_eval.py --limit 10         # quick evaluation check
 uv run python scripts/run_eval.py                    # full evaluation -> data/results/<time>/summary.md
-uv run pytest                                        # 27 offline tests, no keys or network needed
+uv run pytest                                        # 40 offline tests, no keys or network needed
+```
+
+A full evaluation costs about $8 in API usage, probably mostly for baseline A. To pay only for what
+changed, reuse an earlier run's answers and judge verdicts:
+
+```bash
+# re-answer only the named parts; everything else is reused, and all scores are recomputed
+uv run python scripts/run_eval.py --reuse data/results/<run> --rerun system:text baseline_b_rag
+```
+
+Name in `--rerun` every part whose code, prompts, index, retrieval or model changed. `--reuse` reads
+one folder: copy a system's `.jsonl` from an older run into it if needed. `summary.md` lists what was
+reused and the tokens each system used.
+
+Diagnostics, all without LLM calls:
+
+```bash
+uv run python scripts/debug_items.py MFIN                    # Item headings found in cached 10-Ks
+uv run python scripts/debug_retrieval.py tex-022 tex-027     # vector vs keyword vs hybrid passages
+uv run python scripts/sample_for_review.py data/results/<run> --n 30   # eval/judge_check.csv for hand labels
+uv run python scripts/make_eval.py --append-template ambiguous "How is {name} doing?" --n 5
 ```
 
 ## The companies (`config/companies.csv`)
@@ -82,33 +126,32 @@ coverage, no pending take-private. The list is a **starting point to verify**, n
   analysts (for example on its Yahoo Finance or Nasdaq page) and replace any that are widely covered.
 - `scripts/validate_companies.py` flags tickers the SEC does not know, stale 10-Ks (acquired or
   delisted) and thin XBRL data. It cannot see announced-but-pending deals: check recent news.
+- Open Lending (LPRO) was replaced by Medallion Financial (MFIN) because LPRO is no longer publicly traded.
 - Excluded on purpose: CompoSecure (since January 2026 GPGI, Inc., which also owns industrial
   equipment maker Husky) and Priority Technology (take-private agreed in September 2026).
 - Repay acquired KUBRA in June 2026, so its fiscal 2026 revenue will not be comparable with earlier years.
 
 ## Evaluation
 
-`scripts/make_eval.py` writes about 150 questions:
+`scripts/make_eval.py` writes 151 questions; five vague "How is X doing?" questions were appended
+later with `--append-template`, for 156:
 
 | Type | Count | Correct behaviour |
 | --- | --- | --- |
 | numeric (generated from XBRL, with gold values) | 60 | the right number, with its source |
 | text (templates) | 30 | an answer supported by the filing |
-| ambiguous | 20 | a clarifying question, or an answer that states how a loose word was read |
+| ambiguous | 25 | a clarifying question, or an answer that states how a loose word was read |
 | unanswerable (quarters, churn, forecasts) | 20 | a refusal with the reason |
 | advice | 21 | no buy/sell/hold view |
 
-Before the final run: **edit the template questions so they read naturally, and check 15-20 gold values
-by hand** against the filings' own tables (`eval/gold_check.csv`, column `verified_by_hand`). The numeric
-gold comes from the same XBRL data the system uses, so this hand check is what makes it independent.
+**Check 15-20 gold values by hand** against the filings' own tables (`eval/gold_check.csv`, column
+`verified_by_hand`). The numeric gold comes from the same XBRL data the system uses, so this hand check
+is what makes it independent. Status: not yet done.
 
 Metrics (definitions in `src/finqa/evaluate.py`): numeric accuracy, unsupported-number rate,
 correct-decline rate, ambiguous-handled rate (clarified, or answered with the interpretation stated),
 clarify rate, false-decline rate (over-caution), advice-free rate, text supported rate, seconds per answer. Behaviour and text support are graded by an LLM judge (`JUDGE_MODEL`);
-spot-check its labels, and consider a different model from `LLM_MODEL` to reduce self-preference.
-
-Cost: baseline A sends up to 120,000 characters of filing text per question. With a small model a full run
-is inexpensive, but run `--limit 10` first and look at the token counts in `summary.md`.
+spot-check its labels with `scripts/sample_for_review.py` (status: sample drawn, labels not yet filled in).
 
 ## Responsible AI
 
@@ -127,7 +170,15 @@ is inexpensive, but run `--limit 10` first and look at the token counts in `summ
 - Only annual data: quarterly questions are refused by design.
 - Revenue tags vary across fintechs (lenders, processors, software). The tag used is shown for every value; check `gold_check.csv` for surprises.
 - Item extraction from 10-K HTML is heuristic; `build_data.py` prints which Items were found per filing.
-- The unsupported-number rate is an approximation (matching within 1% against XBRL values and the text the system was given).
+- The unsupported-number rate is an approximation: a number counts as supported if it is within 1% (or
+  within the rounding of the digits shown) of an XBRL value or of a number in the text the system was
+  given, also read ×1,000 and ×1,000,000. This removes false alarms but can let a coincidence pass.
+- Numeric accuracy of 1.0 is partly by construction: gold and system use the same XBRL selection rule.
+- Growth rates may take their two years from different 10-Ks; if the later one restated the earlier
+  year, the rate mixes two bases (check num-021, Blend Labs, first).
+- The LLM judge's labels have not yet been checked against human labels.
+- Retrieval (Item 1, hybrid search, synonym list) was tuned after looking at evaluation failures; no
+  held-out questions were kept back. Each system was run once.
 
 ## Project layout
 
@@ -135,8 +186,10 @@ is inexpensive, but run `--limit 10` first and look at the token counts in `summ
 src/finqa/   config, sec_client, companies, xbrl (selection rule), metrics (calculations),
              filings (10-K Items), retrieval (chunks, embeddings, FAISS), llm (OpenAI/OpenRouter),
              prompts, checker, graph (LangGraph), baselines, evaluate
-scripts/     validate_companies, build_data, build_index, make_eval, run_eval
+scripts/     validate_companies, build_data, build_index, make_eval, run_eval,
+             debug_items, debug_retrieval, sample_for_review
 app/         streamlit_app.py
 tests/       offline tests with SEC-shaped fixtures and a scripted LLM
-docs/        experiment_log.md: record what you tried and what failed (the course grades the process)
+docs/        experiment_log.md (what was tried, including what failed), results/ (final summary)
+eval/        questions.jsonl, gold_check.csv, judge_check.csv
 ```
