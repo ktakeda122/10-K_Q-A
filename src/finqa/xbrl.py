@@ -9,6 +9,12 @@ Selection rule (shown to users, so keep it simple and stable):
      period wins.
   5. When several filings report the same period, the most recently filed value
      wins (it reflects later restatements and recasts).
+  6. A growth or change compares two years as reported in ONE 10-K: the most recent
+     filing that reports both (metrics.compute), so a restatement of one year never
+     mixes two bases. Every filing's value for a period is kept for this (Fact.reported).
+
+A company whose "revenue" sits under a tag the catalog ranks low (or the wrong one) can be given
+its own tag order in config/tag_overrides.csv (ticker, metric, tag), applied before the catalog's.
 """
 from __future__ import annotations
 
@@ -115,6 +121,11 @@ class Fact:
     accn: str
     filed: str
     n_candidates: int  # how many reported values competed for this period
+    # (accession, filed, value) for every 10-K reporting this tag and period, oldest first
+    reported: tuple = ()
+
+    def __post_init__(self):
+        object.__setattr__(self, "reported", tuple(tuple(r) for r in self.reported))
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -138,13 +149,16 @@ def _annual_rows(rows: list[dict], kind: str) -> list[dict]:
     return keep
 
 
-def select_facts(companyfacts: dict, ticker: str) -> list[Fact]:
-    """Apply the selection rule to one company's companyfacts JSON."""
+def select_facts(companyfacts: dict, ticker: str,
+                 overrides: dict[str, tuple[str, ...]] | None = None) -> list[Fact]:
+    """Apply the selection rule to one company's companyfacts JSON.
+    overrides: {metric: (tag, ...)} tried before the catalog's tags, for this company only."""
     gaap = companyfacts.get("facts", {}).get("us-gaap", {})
     out: list[Fact] = []
     for m in METRICS.values():
         chosen: dict[tuple, Fact] = {}  # (start, end) -> fact
-        for tag in m.tags:  # priority order
+        first = tuple((overrides or {}).get(m.name, ()))
+        for tag in first + tuple(t for t in m.tags if t not in first):  # priority order
             units = gaap.get(tag, {}).get("units", {})
             rows = _annual_rows(units.get(m.unit, []), m.kind)
             by_period: dict[tuple, list[dict]] = {}
@@ -167,6 +181,8 @@ def select_facts(companyfacts: dict, ticker: str) -> list[Fact]:
                     accn=best.get("accn", ""),
                     filed=best.get("filed", ""),
                     n_candidates=len(cands),
+                    reported=tuple(sorted({(r.get("accn", ""), r.get("filed", ""), float(r["val"]))
+                                           for r in cands}, key=lambda x: (x[1], x[0]))),
                 )
         # One value per fiscal year: if two periods end in the same calendar
         # year (a fiscal-year change), keep the later period end.
@@ -176,3 +192,22 @@ def select_facts(companyfacts: dict, ticker: str) -> list[Fact]:
                 per_year[f.fiscal_year] = f
         out.extend(per_year.values())
     return sorted(out, key=lambda f: (f.metric, f.fiscal_year))
+
+
+def load_tag_overrides(path) -> dict[str, dict[str, tuple[str, ...]]]:
+    """config/tag_overrides.csv -> {ticker: {metric: (tag, ...)}}; a missing file means none."""
+    import csv
+    from pathlib import Path
+
+    out: dict[str, dict[str, list[str]]] = {}
+    p = Path(path)
+    if not p.exists():
+        return {}
+    with p.open(newline="") as fh:
+        for row in csv.DictReader(fh):
+            if not row.get("ticker") or row["ticker"].startswith("#"):
+                continue
+            if row["metric"] not in METRICS:
+                raise ValueError(f"{p}: unknown metric {row['metric']!r}")
+            out.setdefault(row["ticker"].upper(), {}).setdefault(row["metric"], []).append(row["tag"].strip())
+    return {t: {m: tuple(tags) for m, tags in ms.items()} for t, ms in out.items()}

@@ -199,6 +199,63 @@ decided. Keep failed attempts.
 - **Caution for the report:** the synonym list was written after looking at two failures, so it is
   tuned on the evaluation set. Say so, and check it does not lower other text questions.
 
+### 2026-11-29: Automating the gold check
+- **Why:** gold and system share the XBRL selection rule, so a fault in the rule (a growth rate whose two
+  years come from different 10-Ks after a restatement, a "revenue" tag that is not the income
+  statement's revenue line) would score as correct for both.
+- **Change:** scripts/audit_gold.py (src/finqa/audit.py) reads the raw companyfacts and flags, for every
+  gold value: inputs from different 10-Ks that no single 10-K reproduces (mixed-filings), inputs
+  reported with different values in different 10-Ks (restated), another tag with a different value in
+  the same filing (other-tag), a fallback tag (low-priority), and ratios or growth above 40% (large).
+  Test built from a Blend-like case: a growth rate that mixes a restated year with an unrestated one.
+- **What it cannot do:** read the filing's HTML tables independently. In inline XBRL the displayed
+  number and the fact are the same element, so the remaining risk is mostly in the selection rule,
+  which this audit covers; the hand check of flagged rows plus a random control sample covers the rest.
+- **Result (first audit, 60 questions, 70 gold values):** 21 questions flagged (other-tag 18,
+  low-priority 5, restated 4, mixed-filings 1, large 4).
+  - **A real gold error:** num-021 (Blend Labs revenue growth FY2023). FY2023 came from the FY2025 10-K,
+    restated to $109.5 million after a divestiture; FY2022 from an older 10-K at $235 million. Gold
+    -53.4%; on one consistent basis it is -33.3% (FY2023 and FY2024 10-Ks). The system answered -53.4%,
+    so its 60/60 includes one answer that is wrong against the filings.
+  - **Restated but consistent:** num-013 (i3 Verticals) and num-041 (Blend Labs) compare two restated
+    years from the same 10-K; num-031 (Cass) uses restated FY2024 revenue.
+  - **Definitions, not errors:** NetIncomeLoss (attributable to the company) vs ProfitLoss (including
+    noncontrolling interests): OppFi $26.3M vs $146.2M in FY2025, Medallion $43.0M vs $55.3M. Revenues
+    (total) vs contract revenue (a part) for Sezzle, Oportun, Cass, Atlanticus.
+  - **To decide:** OppFi's revenue comes from a fallback tag, revenue net of interest expense
+    ($381.2M), while InterestAndDividendIncomeOperating is $597.1M in the same filing. Which is OppFi's
+    total revenue line decides num-005, num-045, num-053 and num-058 (operating margin 43.7% now).
+- **Change:** rule 6 in xbrl.py: growth and change compare both years as reported in one 10-K, the most
+  recent that reports both (every filing's value is now kept per fact); per-company tag overrides in
+  config/tag_overrides.csv; make_eval.py --refresh-gold recomputes the gold of the existing questions.
+- **Decision:** net income stays "attributable to the company" (it matches EPS); stated in the report.
+- **Hand check of the two key rows (FY2025 OppFi and FY2024 Blend Labs 10-Ks):**
+  - OppFi's statement of operations: interest on finance receivables 591,769 + other revenue 5,281 =
+    597,050 (thousands), the unlabelled total under "Revenue"; then change in fair value (215,868) and
+    provision for credit losses give "Net revenue" 381,182. The catalog had picked net revenue.
+    Decision: OppFi's revenue = 597,050, tagged InterestAndDividendIncomeOperating; added
+    `OPFI,revenue,InterestAndDividendIncomeOperating` to config/tag_overrides.csv.
+  - Blend Labs: total revenue 156,846 (2023) and 235,201 (2022), growth -33.3%, confirming the gold
+    error. The FY2025 10-K's restated 2023 figure, 109,549, is exactly 156,846 minus Title revenue of
+    47,297: the Title business moved to discontinued operations.
+  - Consequence: num-041 (Blend FY2024 growth) stays 5.7% on the restated, continuing-operations basis
+    (115,762 / 109,549); as originally reported it was 3.3% (162,019 / 156,846). Both are defensible;
+    the rule takes the most recent filing.
+- **Hand check, all rows chosen (eval/gold_audit.csv):** 14 rows with a verdict. No: num-021 and the
+  four OppFi revenue rows (num-005, num-045, num-053, num-058). Yes: num-028 (Oportun), num-031 (Cass),
+  num-054 (Repay, -82.4% confirmed), num-057 (Medallion interest income as revenue), and the controls
+  num-003, num-022, num-030, num-042, num-047. The other flagged rows are definitions, noted per row.
+- **Result 2 (run 20261129-173335):** --refresh-gold changed 5 values: num-021 -53.4% -> -33.3%;
+  OppFi net margin 6.9% -> 4.4% (num-005, num-058) and operating margin 43.7% -> 27.9% (num-045,
+  num-053). num-058 now has the other answer: Atlanticus (6.2%) has the higher net margin. The audit
+  found no mixed-filings left; OppFi's override shows as low-priority, as expected. System numeric and
+  ambiguous questions re-answered (256k input tokens, 162k of them cached; judge 28k); everything else
+  reused and re-scored.
+  - System: numeric 60/60 against the corrected gold, all other metrics unchanged.
+  - Baselines rose with the corrected gold: A 49 -> 51/60, B 38 -> 39/60. The faulty gold had marked
+    some of their answers wrong when they had read the filing's table correctly.
+  - This is the final table (README, report).
+
 ## Ideas to try (and record, whatever the outcome)
 
 - [ ] Baseline run of all three systems with the first model choice.

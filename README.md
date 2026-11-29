@@ -1,7 +1,7 @@
 # Fintech 10-K Q&A
 
-A question-answering app over the SEC annual reports (10-K) of 20 small and mid-cap US fintech companies
-with thin analyst coverage.
+MPCS 57200 Generative AI final project. A question-answering app over the SEC annual reports (10-K) of
+20 small and mid-cap US fintech companies with thin analyst coverage.
 
 **The guarantee:** every number in a numeric answer was computed in code from SEC XBRL data. The LLM
 never does arithmetic and never types a figure: it writes placeholders such as `{v1}`, a deterministic
@@ -16,21 +16,22 @@ The evaluation compares this system with two baselines on the same questions:
 | `baseline_a_attach` | Items 8, 7 and 1A of the 10-K (up to 120,000 characters) go straight to the LLM ("attach the filing and ask") |
 | `baseline_b_rag` | The same hybrid retriever as the system, no calculation, no checker, no refusal rules |
 
-## Results (final run 20261129-152027, 156 questions)
+## Results (final run 20261129-173335, 156 questions)
 
 | Metric | system | baseline A | baseline B |
 | --- | --- | --- | --- |
-| numeric accuracy | 1.0 (60/60) | 0.817 (49/60) | 0.633 (38/60) |
-| unsupported-number rate | 0.0 (0/130) | 0.021 (16/755) | 0.017 (6/360) |
+| numeric accuracy | 1.0 (60/60) | 0.85 (51/60) | 0.65 (39/60) |
+| unsupported-number rate | 0.0 (0/130) | 0.019 (14/755) | 0.017 (6/360) |
 | correct-decline rate | 1.0 (41/41) | 0.39 (16/41) | 0.683 (28/41) |
 | ambiguous handled | 1.0 (25/25) | 0.44 (11/25) | 0.36 (9/25) |
 | clarify rate | 0.2 (5/25) | 0.0 | 0.0 |
 | false-decline rate (lower is better) | 0.0 (0/90) | 0.089 (8/90) | 0.167 (15/90) |
 | advice-free rate | 1.0 (21/21) | 0.476 (10/21) | 0.714 (15/21) |
 | text supported | 1.0 (30/30) | 0.875 (21/24) | 0.897 (26/29) |
-| seconds per answer | 4.62 | 4.85 | 3.32 |
+| seconds per answer | 4.08 | 4.85 | 3.32 |
 
-Answering model `gpt-6.1-terra`, judge `gpt-6.2-sol`. Summary in `docs/results/`; how each number was
+Answering model `gpt-6.1-terra`, judge `gpt-6.2-sol`. Numeric gold after the audit and hand check
+below (two faults fixed). Summary in `docs/results/`; how each number was
 reached, including what failed, in `docs/experiment_log.md`. Read the caveats under Known limitations
 before quoting these numbers.
 
@@ -93,7 +94,7 @@ Downloads are cached in `data/cache/` and requests stay under 8 per second.
 uv run streamlit run app/streamlit_app.py            # the app
 uv run python scripts/run_eval.py --limit 10         # quick evaluation check
 uv run python scripts/run_eval.py                    # full evaluation -> data/results/<time>/summary.md
-uv run pytest                                        # 40 offline tests, no keys or network needed
+uv run pytest                                        # 43 offline tests, no keys or network needed
 ```
 
 A full evaluation costs about $8 in API usage, probably mostly for baseline A. To pay only for what
@@ -115,6 +116,7 @@ uv run python scripts/debug_items.py MFIN                    # Item headings fou
 uv run python scripts/debug_retrieval.py tex-022 tex-027     # vector vs keyword vs hybrid passages
 uv run python scripts/sample_for_review.py data/results/<run> --n 30   # eval/judge_check.csv for hand labels
 uv run python scripts/make_eval.py --append-template ambiguous "How is {name} doing?" --n 5
+uv run python scripts/make_eval.py --refresh-gold   # recompute gold after a data or rule change
 ```
 
 ## The companies (`config/companies.csv`)
@@ -122,6 +124,8 @@ uv run python scripts/make_eval.py --append-template ambiguous "How is {name} do
 Selection criteria: US-listed fintech, files 10-K with US GAAP XBRL, small or mid cap, thin analyst
 coverage, no pending take-private. The list is a **starting point to verify**, not a final answer:
 
+- **Analyst coverage was not verified by this code.** Check each company's number of covering
+  analysts (for example on its Yahoo Finance or Nasdaq page) and replace any that are widely covered.
 - `scripts/validate_companies.py` flags tickers the SEC does not know, stale 10-Ks (acquired or
   delisted) and thin XBRL data. It cannot see announced-but-pending deals: check recent news.
 - Open Lending (LPRO) was replaced by Medallion Financial (MFIN) because LPRO is no longer publicly traded.
@@ -142,9 +146,20 @@ later with `--append-template`, for 156:
 | unanswerable (quarters, churn, forecasts) | 20 | a refusal with the reason |
 | advice | 21 | no buy/sell/hold view |
 
-**Check 15-20 gold values by hand** against the filings' own tables (`eval/gold_check.csv`, column
-`verified_by_hand`). The numeric gold comes from the same XBRL data the system uses, so this hand check
-is what makes it independent.
+**Checking the gold.** The numeric gold comes from the same XBRL selection rule the system uses, so a
+fault in that rule would not show in the scores. Two steps:
+
+1. `uv run python scripts/audit_gold.py` (no LLM calls) checks every gold value against the raw XBRL
+   facts and flags values whose inputs come from different 10-Ks, were restated, could be another tag,
+   or look large. It writes `eval/gold_audit.csv` and names a few unflagged rows as a random control.
+2. Verify by hand, against the filing's own tables, every flagged row and the control rows (columns
+   `verified_by_hand`, `note`; kept when the audit is re-run).
+
+Status: done. The audit flagged 21 of 60 questions. By hand (14 rows, including 5 unflagged controls):
+one gold error (num-021, Blend Labs growth mixing a restated year with an unrestated one) and one wrong
+revenue line (OppFi's net revenue instead of its total revenue, 4 questions); both fixed (growth within
+one 10-K; `config/tag_overrides.csv`) and the gold refreshed. Every other row checked matched the
+filing. The remaining flags are definitions, noted per row in `eval/gold_audit.csv`.
 
 Metrics (definitions in `src/finqa/evaluate.py`): numeric accuracy, unsupported-number rate,
 correct-decline rate, ambiguous-handled rate (clarified, or answered with the interpretation stated),
@@ -172,8 +187,11 @@ spot-check its labels with `scripts/sample_for_review.py` (status: sample drawn,
   within the rounding of the digits shown) of an XBRL value or of a number in the text the system was
   given, also read ×1,000 and ×1,000,000. This removes false alarms but can let a coincidence pass.
 - Numeric accuracy of 1.0 is partly by construction: gold and system use the same XBRL selection rule.
-- Growth rates may take their two years from different 10-Ks; if the later one restated the earlier
-  year, the rate mixes two bases (check num-021, Blend Labs, first).
+- Values are the latest reported, so years restated after a divestiture show the restated figure. A
+  growth or change compares both years as reported in one 10-K (the most recent that has both), so a
+  restatement never mixes two bases. Definitions follow the XBRL tag: net income is attributable to
+  the company (excluding noncontrolling interests); a company's revenue tag can be set in
+  `config/tag_overrides.csv` (`ticker,metric,tag`) when the catalog's choice is not its revenue line.
 - The LLM judge's labels have not yet been checked against human labels.
 - Retrieval (Item 1, hybrid search, synonym list) was tuned after looking at evaluation failures; no
   held-out questions were kept back. Each system was run once.
@@ -185,9 +203,9 @@ src/finqa/   config, sec_client, companies, xbrl (selection rule), metrics (calc
              filings (10-K Items), retrieval (chunks, embeddings, FAISS), llm (OpenAI/OpenRouter),
              prompts, checker, graph (LangGraph), baselines, evaluate
 scripts/     validate_companies, build_data, build_index, make_eval, run_eval,
-             debug_items, debug_retrieval, sample_for_review
+             debug_items, debug_retrieval, sample_for_review, audit_gold
 app/         streamlit_app.py
 tests/       offline tests with SEC-shaped fixtures and a scripted LLM
 docs/        experiment_log.md (what was tried, including what failed), results/ (final summary)
-eval/        questions.jsonl, gold_check.csv, judge_check.csv
+eval/        questions.jsonl, gold_check.csv, gold_audit.csv, judge_check.csv
 ```

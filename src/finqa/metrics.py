@@ -3,7 +3,7 @@ asks for (company, metric, fiscal year, operation) and this module answers."""
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 from .xbrl import METRICS, Fact
@@ -128,6 +128,23 @@ def format_value(v: float, unit: str) -> str:
     return f"{v:,.4g}"
 
 
+def _same_filing(ticker: str, metric: str, fy: int, inputs: list[dict]):
+    """Both years as reported in ONE 10-K: the most recent filing that reports every input.
+    None when the inputs already share a filing, or no single filing reports them all."""
+    facts = [Fact(**i) for i in inputs]
+    if len({f.accn for f in facts}) <= 1 or not all(f.reported for f in facts):
+        return None
+    common = set.intersection(*({a for a, _, _ in f.reported} for f in facts))
+    if not common:
+        return None
+    filed = {a: d for f in facts for a, d, _ in f.reported}
+    best = max(common, key=lambda a: (filed.get(a, ""), a))
+    patched = [replace(f, value=next(v for a, _, v in f.reported if a == best), accn=best, filed=filed[best])
+               for f in facts]
+    s = FactStore(patched)
+    return _base(s, ticker, metric, fy), _base(s, ticker, metric, fy - 1)
+
+
 def _base(store: FactStore, ticker: str, metric: str, fy: int) -> tuple[float, str, str, list[dict]]:
     """Return (value, unit, formula, inputs) for one metric-year."""
     if metric in METRICS:
@@ -160,6 +177,9 @@ def compute(store: FactStore, value_id: str, ticker: str, metric: str, fy: int, 
         return Value(value_id, ticker, metric, label, fy, operation, v, unit, formula, inputs)
     v1, unit, formula, in1 = _base(store, ticker, metric, fy)
     v0, _, _, in0 = _base(store, ticker, metric, fy - 1)
+    same = _same_filing(ticker, metric, fy, in1 + in0)
+    if same:
+        (v1, unit, formula, in1), (v0, _, _, in0) = same
     if operation == "growth":
         if unit in ("ratio", "x"):
             raise NotAvailable(f"Growth of a ratio is not meaningful; ask for the change in {label.lower()}.")

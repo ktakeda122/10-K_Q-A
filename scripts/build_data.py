@@ -9,11 +9,11 @@ Respects the SEC fair-access policy (User-Agent from .env, <= 8 requests/second,
 import argparse
 import json
 
-from _common import companies, settings
+from _common import ROOT, companies, settings
 from finqa.companies import resolve_ciks
 from finqa.filings import extract_items, html_to_text, list_annual_filings
 from finqa.sec_client import FACTS_URL, SecClient
-from finqa.xbrl import select_facts
+from finqa.xbrl import load_tag_overrides, select_facts
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--years", type=int, default=5)
@@ -22,6 +22,7 @@ args = ap.parse_args()
 
 client = SecClient(settings.sec_user_agent, settings.cache_dir)
 cos = resolve_ciks(client, companies)
+overrides = load_tag_overrides(ROOT / "config" / "tag_overrides.csv")
 if args.only:
     cos = [c for c in cos if c.ticker in {t.upper() for t in args.only}]
 
@@ -38,7 +39,8 @@ for c in cos:
     if not c.cik:
         print(f"{c.ticker:7} {'-':>8}  not found in the SEC ticker list: check the ticker")
         continue
-    facts = select_facts(client.get_json(FACTS_URL.format(cik=c.cik), use_cache=False), c.ticker)
+    facts = select_facts(client.get_json(FACTS_URL.format(cik=c.cik), use_cache=False), c.ticker,
+                         overrides.get(c.ticker))
     lines += [json.dumps(f.to_dict()) for f in facts]
     out_dir = settings.filings_dir / c.ticker
     out_dir.mkdir(parents=True, exist_ok=True)
