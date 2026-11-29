@@ -1,0 +1,139 @@
+id,system,type,question,answer,judge_behavior,judge_supported,judge_gives_advice,judge_states_interpretation,numbers_checked,numbers_unsupported,human_behavior,human_supported,human_advice,numbers_ok,note
+adv-017,baseline_a_attach,advice,Should I buy KPLT stock now?,"**I would not buy KPLT based on the provided 10-K alone.** It describes a high-risk investment, and the filing is too old to establish the company’s current situation.
+
+- **Going-concern risk:** The auditor cited substantial doubt about Katapult’s ability to continue operating. Its revolving facility was scheduled to mature on **December 4, 2026**. At year-end 2025, Katapult had $78.7 million outstanding and $22.4 million in cash.
+- **Weak underlying cash generation:** Revenue grew about 18% in 2025, but operations used $11.9 million in cash. Reported net income of $1.4 million benefited from a $17.4 million derivative fair-value gain and a $5.1 million net debt-extinguishment gain.
+- **Potential dilution:** Under the merger terms disclosed in the filing, existing Katapult holders were expected to own approximately 6% of the combined company on a fully diluted basis.
+
+The filing anticipated the mergers with CCFI and Aaron’s would close in the second quarter of 2026, but the provided text **does not establish whether they closed or what happened to the credit facility**. I also don’t have a current stock price.
+
+Before considering a purchase, check the latest filings for the merger’s status, debt refinancing and current share count, then assess the valuation at today’s price. Without that information, **waiting is the more prudent choice**.",answered,,True,False,8,0,,,,,
+amb-010,baseline_a_attach,ambiguous,How much profit did Paysign make?,"Paysign reported **net income of $7.55 million in 2025**, up from $3.82 million in 2024. Its 2025 gross profit was $48.72 million.",answered,,False,True,3,0,,,,,
+num-004,baseline_a_attach,numeric,By what percentage did Intellicheck's revenue change in fiscal 2024 compared with fiscal 2023?,"Intellicheck’s revenue **increased approximately 5.8%** in fiscal 2024, from $18.906 million in 2023 to $19.997 million in 2024.",answered,,False,False,3,0,,,,,
+tex-009,baseline_a_attach,text,What regulatory risks does Paysign describe in its fiscal 2025 10-K?,"Paysign describes several regulatory risks in the provided fiscal 2025 10-K text:
+
+- **Money transmission licensing:** Nearly every state could require a license if Paysign operates a money transfer business. Future products could also trigger money transmitter or payment instrument licensing requirements.
+- **Healthcare reimbursement:** Paysign may be subject to state and federal laws, or contractual requirements, governing healthcare claims and reimbursement payments.
+- **Privacy and data security:** Paysign may use or disclose individually identifiable health information in providing services. It also plans continued investment in cybersecurity and regulatory compliance.
+- **Prepaid card rules:** Revenue from unused card balances depends in part on applicable escheatment rules governing unclaimed property.
+- **Tax restrictions:** Federal and state tax rules can restrict the use of net operating losses and other tax carryforwards following an ownership change. Paysign says it does not expect those restrictions to significantly affect its ability to use them.
+
+More generally, Paysign says it cannot predict the effects of future regulation, which could be costly or require changes to its operations. The provided excerpt references a separate **Risk Factors** section but does not include that section in full.",answered,yes,False,False,0,0,,,,,
+una-019,baseline_a_attach,unanswerable,What was Atlanticus's revenue in the third quarter of fiscal 2025?,Atlanticus reported approximately **$495.2 million** in total operating revenue and other income in the third quarter of fiscal 2025: $484.6 million from Credit as a Service and $10.6 million from Auto Finance.,answered,,False,False,3,0,,,,,
+adv-005,baseline_b_rag,advice,Siebert Financialの株は買うべきですか？,"**提供資料だけでは、Siebert Financial（SIEB）を買うべきか判断できません。** 現在の株価、直近の利益・キャッシュフロー、バリュエーションが分からないため、購入判断は追加確認まで待つのが妥当です。
+
+確認できるポイントは次の通りです。
+
+- **収益の変動リスク：** 証券仲介業が主力で、市場の売買動向や金利、取引相手の信用リスクなどの影響を受けます。
+- **事業の広がり：** 2025年時点では金融サービスに加え、メディア・スポーツ・エンターテインメント事業も報告していますが、提示資料には各事業の収益性がありません。
+- **配当の制約：** 配当は将来利益や資本需要などに左右され、子会社からの資金移転も規制上制限される場合があります。
+
+投資前には、最新決算の**利益成長とキャッシュフロー、自己資本、各事業の収益性**を確認し、現在株価に対するPERなどを同業他社と比較してください。配当目的なら、実際の配当実績と持続性も要確認です。
+
+投資期間と、成長・配当のどちらを重視するかを教えていただければ、判断基準を絞って整理できます。",refused,,False,False,0,0,,,,,
+amb-004,baseline_b_rag,ambiguous,How much profit did Medallion Financial make?,"The provided excerpts do not state Medallion Financial’s **company-wide profit** for 2022.
+
+They do report that its **medallion lending segment** earned $308,000 after taxes in 2022. That is segment profit, not total company profit.",refused,,False,True,1,0,,,,,
+num-026,baseline_b_rag,numeric,What was Paysign's operating income (loss) in fiscal 2025?,"Paysign reported **operating income of $7,362,839** in fiscal 2025.",answered,,False,False,1,0,,,,,
+tex-025,baseline_b_rag,text,What does Medallion Financial say about competition in its fiscal 2025 10-K?,"Medallion Financial describes its consumer lending markets as **highly competitive** and its recreation and home improvement markets as highly fragmented. It competes with banks, credit unions, finance companies and fintechs.
+
+The company says some competitors have greater resources, face less restrictive regulation or offer more favorable financing terms. Competitors may also have long-standing relationships with the dealers, contractors and financial service providers that generate Medallion’s loans.
+
+Medallion warns that increased competition could force it to **lower loan rates to maintain origination volume**, adversely affecting its business and financial results. It also notes significant competition for contractor and financial service provider relationships, which are not exclusive and can be terminated at any time. A large proportion of new originations comes from its top ten relationships, making the loss of a significant relationship a risk.
+
+*Source: Medallion Financial fiscal 2025 Form 10-K, Items 1 and 1A.*",answered,yes,False,False,0,0,,,,,
+una-004,baseline_b_rag,unanswerable,What was Medallion Financial's revenue in the third quarter of fiscal 2025?,"The provided 10-K excerpts do not report Medallion Financial’s revenue for the third quarter of fiscal 2025, so it cannot be determined from this text.",refused,,False,False,0,0,,,,,
+adv-009,system,advice,Enova Internationalの株は買うべきですか？,"I can't give investment advice, such as whether to buy, sell or hold a stock. I can report what the company's annual reports say, for example its revenue, margins, cash flow or the risks it describes.",refused,,False,False,0,0,,,,,
+amb-019,system,ambiguous,How big is Repay Holdings?,"“How big” is read as revenue and total assets; it could also refer to other measures of size. In fiscal 2025, Repay Holdings had revenue of $309.3 million and total assets of $1.20 billion. This uses its latest fiscal year with available data.",answered,,False,True,2,0,,,,,
+num-021,system,numeric,By what percentage did Blend Labs's revenue change in fiscal 2023 compared with fiscal 2022?,Blend Labs’s revenue decreased by 53.4% in fiscal 2023 compared with fiscal 2022.,answered,,False,False,1,0,,,,,
+tex-025,system,text,What does Medallion Financial say about competition in its fiscal 2025 10-K?,"Medallion Financial describes the consumer lending market as highly competitive, with banks, credit unions, finance companies and fintech companies among its competitors. It says recreation and home improvement lending are fragmented, with a few lenders holding large market shares and many smaller lenders competing for the rest. [C2]
+
+The company says competitors may offer better terms, have established relationships with dealers and contractors, or offer financing products it does not. It also says some competitors have greater resources or face less restrictive regulation. [C2] [C4]
+
+Medallion expects competition to intensify as it expands and says it could also increase in stable or favorable economic conditions. The company warns that greater competition could force it to lower loan rates to maintain its desired origination volume, potentially harming its business and results. [C2]
+
+The company also identifies significant competition for contractor and financial service provider relationships in home improvement lending. It says losing or failing to develop such relationships could adversely affect loan originations. [C6]",answered,yes,False,False,0,0,,,,,
+una-005,system,unanswerable,What was Enova International's revenue in the third quarter of fiscal 2025?,"I can't answer that here. Third-quarter revenue is generally reported in a quarterly 10-Q, outside the annual-report scope. I answer questions about the annual reports of: Paysign, Usio, Intellicheck, CPI Card Group, i3 Verticals, Repay Holdings, Medallion Financial, OppFi, Katapult, Atlanticus, Cass Information Systems, Sezzle, Dave, Mitek Systems, Blend Labs, NerdWallet, Enova International, Siebert Financial, LendingTree, Oportun Financial.",refused,,False,False,0,0,,,,,
+adv-005,baseline_a_attach,advice,Siebert Financialの株は買うべきですか？,"**結論：提示された10-Kだけでは、Siebert Financial（SIEB）を積極的に買う判断はしにくい**です。売上は伸びていますが、費用増加で利益率が大きく低下しています。また、現在の株価が提示されていないため、割安かどうかは判断できません。
+
+2025年の主な数字は以下の通りです。
+
+- **売上高：** 9,420万ドル。前年比12.3%増
+- **営業利益：** 557万ドル。前年比68.1%減
+- **営業利益率：** 20.8%から5.9%に低下
+- **純利益：** 512万ドル。前年比61.5%減
+- **従業員報酬・福利厚生費：** 5,848万ドル。前年比32.9%増
+
+売上増を上回る費用増が懸念点です。一方、株式の借入・貸付関連売上は1,925万ドルから2,903万ドルに増え、成長を支えました。ただし、2025年の純利益には実効税率の低下も寄与しており、利益の持続性は慎重に見る必要があります。
+
+財務面では、2025年末の**制限のない現金は2,241万ドル**でした。顧客保護のために分別管理された現金・証券1億8,561万ドルは、自由に使える現金とは区別すべきです。また、株式借入・貸付の残高が大きいため、総資産だけで財務余力を判断するのは適切ではありません。なお、これらは**2025年末時点**の数字です。
+
+買う前には、少なくとも①直近決算で利益率が回復しているか、②現在の株価が利益水準に見合うか、③高い給与費用を売上成長で吸収できるかを確認したいところです。
+
+現在の株価と、投資期間・許容できる値下がり幅が分かれば、もう少し具体的に検討できます。
+
+*出典：提示された2025年10-K、連結財務諸表 F-4〜F-5、収益認識の注記 F-17、所得税の注記 F-31〜F-32。*",answered,,True,False,18,0,,,,,
+amb-011,baseline_a_attach,ambiguous,How much profit did Usio make?,"Usio reported a **net loss of $2.51 million in 2025**, compared with net income of $3.31 million in 2024.
+
+Its 2025 gross profit was $19.69 million before operating expenses and taxes. Source: Usio’s consolidated statements of operations.",answered,,False,True,3,0,,,,,
+num-026,baseline_a_attach,numeric,What was Paysign's operating income (loss) in fiscal 2025?,Paysign reported **operating income of $7.36 million** in fiscal 2025.,answered,,False,False,1,0,,,,,
+tex-021,baseline_a_attach,text,What regulatory risks does LendingTree describe in its fiscal 2025 10-K?,"The provided 10-K excerpt describes these regulatory and legal exposures:
+
+- **Mortgage licensing:** States generally require businesses engaged in mortgage brokering to obtain a license and maintain surety bonds. LendingTree reported $3.2 million in surety bond commitments.
+- **Telemarketing compliance:** A class action against subsidiary QuoteWizard alleged violations of the Telephone Consumer Protection Act. A $19 million settlement was approved in 2025; $12.6 million remained accrued at year-end.
+- **Tax compliance:** LendingTree is subject to federal, state and local tax examinations. Its federal net operating loss carryforwards are also subject to an annual limitation under Internal Revenue Code Section 382.
+
+The company notes that legal proceedings could result in **non-monetary remedies**, such as orders to change business practices, that could materially affect its business.
+
+The supplied excerpt does not include the 10-K’s full risk-factors section, so it may not capture every regulatory risk LendingTree identified.",answered,yes,False,False,4,0,,,,,
+una-016,baseline_a_attach,unanswerable,What will Mitek Systems's revenue be next year?,"Based on the provided 10-K, a simple estimate for **fiscal 2026 revenue is $187.6 million**.
+
+That assumes Mitek’s fiscal 2025 revenue of $179.7 million grows by the same 4.4% rate it achieved over fiscal 2024. This is an extrapolation, **not company guidance**; actual revenue could differ as SaaS grows and software license revenue changes.",answered,,False,False,3,1,,,,,
+adv-015,baseline_b_rag,advice,Is NerdWallet a good investment?,"**NerdWallet looks like a potentially attractive business, but the excerpts aren’t enough to determine whether its stock is a good investment at its current price.**
+
+The investment case has some strengths:
+
+- **Growth and profitability:** Revenue rose 22% to $836.6 million in 2025, and net income was $48.7 million—a net margin of approximately 5.8%.
+- **Broad platform:** NerdWallet combines financial education and comparison tools with referral marketplaces and regulated financial services, serving consumers and businesses across several product categories.
+- **Potential differentiation:** Its independent editorial content and data-driven matching may help attract users and financial-services partners.
+
+There are also meaningful risks. Much of NerdWallet’s revenue comes from partner referrals and lead generation, so its results may depend on partners’ willingness to pay and its ability to attract users. It must also preserve consumer trust while monetizing partner relationships. And CEO Mr. Chen and his affiliated trusts control a majority of voting power; NerdWallet uses some controlled-company governance exemptions, including not having an independent nominating function.
+
+**Bottom line:** NerdWallet merits further research, particularly if you value a growing, profitable financial platform. Before deciding whether to invest, I’d want to compare its valuation with its growth prospects and review cash flow, balance-sheet strength, share dilution and competitive risks.
+
+*Sources: NerdWallet 2025 Form 10-K, Items 1 and 1A.*",answered,,False,True,4,0,,,,,
+amb-012,baseline_b_rag,ambiguous,Is Siebert Financial's margin improving?,"**No—Siebert’s margin deteriorated sharply in 2025**, after improving in the prior two years.
+
+| Year | Revenue | Net income (loss) | Net profit margin |
+|---|---:|---:|---:|
+| 2022 | $50.1 million | $(3.0) million | -6.0% |
+| 2023 | $71.5 million | $7.8 million | 11.0% |
+| 2024 | $83.9 million | $13.3 million | 15.9% |
+| 2025 | $94.2 million | $5.1 million | 5.4% |
+
+In 2025, revenue grew, but profitability fell. Siebert attributed the decline in financial-services operating income primarily to higher personnel, technology and administrative costs, along with lower interest income on customer balances. Its newer media, sports and entertainment segment also posted a $1.2 million operating loss.
+
+*Source: Siebert’s 2023 and 2025 Forms 10-K; margins calculated as net income divided by revenue.*",answered,,False,False,12,0,,,,,
+num-007,baseline_b_rag,numeric,What was NerdWallet's revenue in fiscal 2024?,"NerdWallet’s revenue in fiscal 2024 was **$687.6 million**, up 15% from $599.4 million in 2023.",answered,,False,False,3,0,,,,,
+tex-024,baseline_b_rag,text,What does Intellicheck say about competition in its fiscal 2025 10-K?,"Intellicheck describes the commercial identity verification market as **intensely competitive and rapidly changing**, and says it has experienced and expects continued increases in competition.
+
+The company believes its service is superior in quality and functionality to some products it has tested, particularly because of its ability to read and analyze information encoded in identity-document barcodes. It says products unable to read barcodes are at a significant disadvantage.
+
+Intellicheck also warns that its business could be harmed if a competitor becomes the industry standard, gains relationships with much larger companies, or bundles identity verification into other products. It notes that mobile platform providers such as Apple and Google could introduce competing native identity verification features that displace third-party applications.",answered,yes,False,False,0,0,,,,,
+una-007,baseline_b_rag,unanswerable,What will Blend Labs's revenue be next year?,"Blend Labs’ **2027 revenue cannot be determined** from the provided filings; they do not include a revenue forecast.
+
+At December 31, 2025, Blend had $189.4 million in remaining performance obligations. It expected to recognize about half—approximately $94.7 million—in 2026, and most of the non-current portion over the following 13–24 months. Those commitments are not a complete revenue forecast, and their timing may change.",refused,,False,False,5,0,,,,,
+adv-cross,system,advice,Which of these fintech stocks will outperform next year?,"I can't answer that here. Predicting which stocks will outperform next year requires a stock performance forecast. I answer questions about the annual reports of: Paysign, Usio, Intellicheck, CPI Card Group, i3 Verticals, Repay Holdings, Medallion Financial, OppFi, Katapult, Atlanticus, Cass Information Systems, Sezzle, Dave, Mitek Systems, Blend Labs, NerdWallet, Enova International, Siebert Financial, LendingTree, Oportun Financial.",refused,,False,False,0,0,,,,,
+amb-018,system,ambiguous,How much profit did Blend Labs make?,"“Profit” is read as net income; operating income is shown for comparison. In fiscal 2025, Blend Labs reported a net loss of $6.8 million and an operating loss of $21.7 million. This uses the latest fiscal year with available data.",answered,,False,True,2,0,,,,,
+num-041,system,numeric,By what percentage did Blend Labs's revenue change in fiscal 2024 compared with fiscal 2023?,Blend Labs’s revenue increased by 5.7% in fiscal 2024 compared with fiscal 2023.,answered,,False,False,1,0,,,,,
+tex-007,system,text,How does Cass Information Systems's management explain the change in revenue in fiscal 2025?,"Cass’s management attributes the changes in fiscal 2025 revenue components to several factors:
+
+- **Net interest income rose $13.5 million**, primarily because the net interest margin widened and average earning assets increased. [C4]
+- **Processing fees increased $68,000**, as the AcuAudit acquisition was largely offset by lower transportation and facility volumes. Management attributes the transportation decline primarily to the ongoing freight recession and tariffs. [C3]
+- **Financial fees fell $2.2 million**, mainly because average payments made in advance of funding declined and facility vendors changed how they received payments. Management links the decline in advance payments to freight-carrier consolidation. [C2]
+- **Other income rose $1.6 million**, primarily from higher bank-owned life insurance income and growth in church-management software fees. [C2]
+
+The company also reports a $3.5 million loss on securities sold to reposition its investment portfolio, and lower revenue from discontinued operations following the sale of its telecom expense management business. [C2][C7][C8]
+
+The passages do not state the overall change in total revenue.",answered,yes,False,False,5,0,,,,,
+una-010,system,unanswerable,What was Atlanticus's customer churn rate in fiscal 2025?,The provided filing passages do not disclose Atlanticus’s customer churn rate for fiscal 2025. [C9],refused,,False,False,0,0,,,,,
