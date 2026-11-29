@@ -1,7 +1,7 @@
 # Fintech 10-K Q&A
 
-MPCS 57200 Generative AI final project. A question-answering app over the SEC annual reports (10-K) of
-20 small and mid-cap US fintech companies with thin analyst coverage.
+A question-answering app over the SEC annual reports (10-K) of 20 small and mid-cap US fintech companies
+with thin analyst coverage.
 
 **The guarantee:** every number in a numeric answer was computed in code from SEC XBRL data. The LLM
 never does arithmetic and never types a figure: it writes placeholders such as `{v1}`, a deterministic
@@ -122,8 +122,6 @@ uv run python scripts/make_eval.py --append-template ambiguous "How is {name} do
 Selection criteria: US-listed fintech, files 10-K with US GAAP XBRL, small or mid cap, thin analyst
 coverage, no pending take-private. The list is a **starting point to verify**, not a final answer:
 
-- **Analyst coverage was not verified by this code.** Check each company's number of covering
-  analysts (for example on its Yahoo Finance or Nasdaq page) and replace any that are widely covered.
 - `scripts/validate_companies.py` flags tickers the SEC does not know, stale 10-Ks (acquired or
   delisted) and thin XBRL data. It cannot see announced-but-pending deals: check recent news.
 - Open Lending (LPRO) was replaced by Medallion Financial (MFIN) because LPRO is no longer publicly traded.
@@ -146,7 +144,7 @@ later with `--append-template`, for 156:
 
 **Check 15-20 gold values by hand** against the filings' own tables (`eval/gold_check.csv`, column
 `verified_by_hand`). The numeric gold comes from the same XBRL data the system uses, so this hand check
-is what makes it independent. Status: not yet done.
+is what makes it independent.
 
 Metrics (definitions in `src/finqa/evaluate.py`): numeric accuracy, unsupported-number rate,
 correct-decline rate, ambiguous-handled rate (clarified, or answered with the interpretation stated),
