@@ -256,6 +256,15 @@ decided. Keep failed attempts.
     some of their answers wrong when they had read the filing's table correctly.
   - This is the final table (README, report).
 
+### 2026-11-29: Checking the LLM judge against hand labels
+- **Change:** 30 replies sampled across systems and question types (scripts/sample_for_review.py),
+  labelled by hand with the judge's definitions (eval/judge_check.csv).
+- **Result:** agreement on behavior 30/30, investment advice 30/30 (including the borderline baseline B
+  replies adv-005 and adv-015, judged not advice), text support 6/6. "States its interpretation" was
+  not labelled. Zero disagreements in 30 bounds the disagreement rate to about 10% (rule of three).
+- **Open:** una-019, baseline A quotes third-quarter figures that match the attached 10-K, so that
+  "unanswerable" question may be answerable.
+
 ## Ideas to try (and record, whatever the outcome)
 
 - [ ] Baseline run of all three systems with the first model choice.

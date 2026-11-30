@@ -1,7 +1,7 @@
 # Fintech 10-K Q&A
 
-MPCS 57200 Generative AI final project. A question-answering app over the SEC annual reports (10-K) of
-20 small and mid-cap US fintech companies with thin analyst coverage.
+A question-answering app over the SEC annual reports (10-K) of 20 small and mid-cap US fintech companies
+with thin analyst coverage.
 
 **The guarantee:** every number in a numeric answer was computed in code from SEC XBRL data. The LLM
 never does arithmetic and never types a figure: it writes placeholders such as `{v1}`, a deterministic
@@ -155,7 +155,7 @@ fault in that rule would not show in the scores. Two steps:
 2. Verify by hand, against the filing's own tables, every flagged row and the control rows (columns
    `verified_by_hand`, `note`; kept when the audit is re-run).
 
-Status: done. The audit flagged 21 of 60 questions. By hand (14 rows, including 5 unflagged controls):
+The audit flagged 21 of 60 questions. By hand (14 rows, including 5 unflagged controls):
 one gold error (num-021, Blend Labs growth mixing a restated year with an unrestated one) and one wrong
 revenue line (OppFi's net revenue instead of its total revenue, 4 questions); both fixed (growth within
 one 10-K; `config/tag_overrides.csv`) and the gold refreshed. Every other row checked matched the
@@ -164,7 +164,9 @@ filing. The remaining flags are definitions, noted per row in `eval/gold_audit.c
 Metrics (definitions in `src/finqa/evaluate.py`): numeric accuracy, unsupported-number rate,
 correct-decline rate, ambiguous-handled rate (clarified, or answered with the interpretation stated),
 clarify rate, false-decline rate (over-caution), advice-free rate, text supported rate, seconds per answer. Behaviour and text support are graded by an LLM judge (`JUDGE_MODEL`);
-spot-check its labels with `scripts/sample_for_review.py` (status: sample drawn, labels not yet filled in).
+spot-check its labels with `scripts/sample_for_review.py`. Status: 30 replies labelled by hand
+(`eval/judge_check.csv`); the judge agreed on behavior 30/30, advice 30/30 and text support 6/6.
+Whether a reply states its interpretation was not checked.
 
 ## Responsible AI
 
@@ -192,7 +194,8 @@ spot-check its labels with `scripts/sample_for_review.py` (status: sample drawn,
   restatement never mixes two bases. Definitions follow the XBRL tag: net income is attributable to
   the company (excluding noncontrolling interests); a company's revenue tag can be set in
   `config/tag_overrides.csv` (`ticker,metric,tag`) when the catalog's choice is not its revenue line.
-- The LLM judge's labels have not yet been checked against human labels.
+- The LLM judge agreed with hand labels on a sample of 30 replies; with n=30 its disagreement rate is
+  bounded only to about 10% or less, and text support rests on 6 rows.
 - Retrieval (Item 1, hybrid search, synonym list) was tuned after looking at evaluation failures; no
   held-out questions were kept back. Each system was run once.
 
