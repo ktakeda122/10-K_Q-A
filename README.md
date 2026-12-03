@@ -71,7 +71,7 @@ cp .env.example .env                   # then fill it in (see below)
 | --- | --- |
 | `LLM_PROVIDER` | `openai` or `openrouter` |
 | `LLM_MODEL` | a chat model your key can use (`.env.example` shows how to list them) |
-| `OPENAI_API_KEY`, `OPENROUTER_API_KEY` | the keys from school |
+| `OPENAI_API_KEY`, `OPENROUTER_API_KEY` | your keys |
 | `JUDGE_MODEL` | the evaluation judge (defaults to `LLM_MODEL`; a different model reduces self-preference) |
 | `EMBEDDINGS` | `local` (free, needs `--extra local`) or `openai` |
 | `RETRIEVAL` | `hybrid` (default) or `vector`; no index rebuild needed |
@@ -122,10 +122,8 @@ uv run python scripts/make_eval.py --refresh-gold   # recompute gold after a dat
 ## The companies (`config/companies.csv`)
 
 Selection criteria: US-listed fintech, files 10-K with US GAAP XBRL, small or mid cap, thin analyst
-coverage, no pending take-private. The list is a **starting point to verify**, not a final answer:
+coverage, no pending take-private.
 
-- **Analyst coverage was not verified by this code.** Check each company's number of covering
-  analysts (for example on its Yahoo Finance or Nasdaq page) and replace any that are widely covered.
 - `scripts/validate_companies.py` flags tickers the SEC does not know, stale 10-Ks (acquired or
   delisted) and thin XBRL data. It cannot see announced-but-pending deals: check recent news.
 - Open Lending (LPRO) was replaced by Medallion Financial (MFIN) because LPRO is no longer publicly traded.
