@@ -1,12 +1,21 @@
 # Fintech 10-K Q&A
 
-A question-answering app over the SEC annual reports (10-K) of 20 small and mid-cap US fintech companies
-with thin analyst coverage.
+A question-answering app over the SEC annual reports (10-K) of
+20 small and mid-cap US fintech companies with thin analyst coverage.
 
 **The guarantee:** every number in a numeric answer was computed in code from SEC XBRL data. The LLM
 never does arithmetic and never types a figure: it writes placeholders such as `{v1}`, a deterministic
 checker rejects any other number, and the code fills the placeholders in. Questions it cannot answer
 from the data are refused or get a clarifying question. It gives no investment advice.
+
+| Deliverable | Where |
+| --- | --- |
+| Screenshots | [`docs/screenshots/`](docs/screenshots/), shown under "The app" below |
+| Experiment log: every change, including what failed | [`docs/experiment_log.md`](docs/experiment_log.md) |
+| Repository | https://github.com/ktakeda122/10-K_Q-A |
+
+No datasets are committed. All data comes from public SEC EDGAR and is rebuilt by the scripts in about
+15-25 minutes (see "Build the data"); nothing needs to be fetched from the cluster.
 
 The evaluation compares this system with two baselines on the same questions:
 
@@ -34,6 +43,47 @@ Answering model `gpt-6.1-terra`, judge `gpt-6.2-sol`. Numeric gold after the aud
 below (two faults fixed). Summary in `docs/results/`; how each number was
 reached, including what failed, in `docs/experiment_log.md`. Read the caveats under Known limitations
 before quoting these numbers.
+
+## Design decisions and paths not taken
+
+| Decision | Chosen | Not taken, and why |
+| --- | --- | --- |
+| Who produces numbers | Python computes every figure from XBRL; the LLM writes around placeholders; a checker rejects any digit it types | Letting the LLM read figures from the filing (baseline A). In the evaluation it missed 7 of the 30 questions that need arithmetic or two companies (6 wrong, 1 declined) |
+| Orchestration | A fixed LangGraph state graph: four routes, deterministic checks, at most two revisions, then a template | A free-form tool-calling agent: nothing would guarantee that it calls the calculator or the checker, and it is harder to test offline and to evaluate route by route |
+| Investment advice | A regular expression before any model call, then the model's classifier | The model alone: it costs a call and can be talked out of refusing; the rule is free and has unit tests |
+| Source of numbers | SEC XBRL companyfacts with an explicit, tested selection rule | Parsing statement tables out of 10-K HTML or PDF (layouts vary widely among small filers); third-party data APIs (not traceable to a filing) |
+| Ambiguous questions | Answer with the reading stated ("profit is read as net income"); ask only when no standard reading exists | Always asking (tiresome when one reading is standard); answering silently (the reader cannot tell which figure they got) |
+| Retrieval | Hybrid: 8 embedding passages plus up to 4 BM25 keyword passages, from Items 1, 1A and 7 | Embeddings only (missed questions that turn on one literal word); rank fusion and a half-and-half split, both tried and abandoned (below) |
+| Embeddings | Local all-MiniLM-L6-v2 | API embeddings for 15,827 chunks: cost and a network dependency; left as an experiment |
+| Numeric gold | Generated from XBRL, then audited automatically and checked by hand | Hand-writing every gold answer: slow and also error-prone. The audit found two faults the shared rule had hidden |
+| Judge | A different model from the answering model, checked against 30 hand labels | The answering model as its own judge (self-preference); string matching for text answers (cannot judge support) |
+| Evaluation cost | Reuse answers and verdicts across runs; re-answer only what changed | A full re-run (about $8) after every change |
+
+Tried and abandoned (details and numbers in `docs/experiment_log.md`):
+
+- **Reciprocal rank fusion** of embedding and keyword rankings: it returned nearly the embedding results reordered.
+- **Half and half** (4 embedding + 4 keyword passages): keyword hits pushed out useful passages and two
+  answered questions became declines. Replaced by "keep all 8, add up to 4".
+- **Collection-wide keyword weights:** company names outweighed the word asked about; now names and years
+  are dropped from keyword queries.
+- **Indexing only Items 1A and 7:** competition is described in Item 1, so Item 1 was added.
+- **Taking each year's latest value for growth rates:** it mixed a restated year with an unrestated one
+  (Blend Labs); growth now uses one 10-K.
+- **The catalog's first revenue tag for every company:** for OppFi it picked net revenue; one company now
+  has an override.
+- **A 1% match for numbers:** it flagged correctly rounded figures as unsupported; matching now follows
+  the digits shown.
+- **A 20,000-character judge context:** it made baseline A look unsupported; raised to 150,000.
+
+## The app
+
+Screenshots (Streamlit, `uv run streamlit run app/streamlit_app.py`):
+
+| Numeric answer with its computation | Text answer with cited passages |
+| --- | --- |
+| ![numeric](docs/screenshots/numeric.png) | ![text](docs/screenshots/text.png) |
+| **Clarifying question** | **Advice refused** |
+| ![clarify](docs/screenshots/clarify.png) | ![advice](docs/screenshots/advice.png) |
 
 ## How a question flows
 
@@ -201,12 +251,13 @@ Whether a reply states its interpretation was not checked.
 
 ```
 src/finqa/   config, sec_client, companies, xbrl (selection rule), metrics (calculations),
-             filings (10-K Items), retrieval (chunks, embeddings, FAISS), llm (OpenAI/OpenRouter),
-             prompts, checker, graph (LangGraph), baselines, evaluate
+             filings (10-K Items), retrieval (chunks, embeddings, FAISS, BM25), llm (OpenAI/OpenRouter),
+             prompts, checker, graph (LangGraph), baselines, evaluate, audit (gold audit)
 scripts/     validate_companies, build_data, build_index, make_eval, run_eval,
              debug_items, debug_retrieval, sample_for_review, audit_gold
 app/         streamlit_app.py
 tests/       offline tests with SEC-shaped fixtures and a scripted LLM
-docs/        experiment_log.md (what was tried, including what failed), results/ (final summary)
+docs/        experiment_log.md (what was tried, including what failed),
+             results/ (final summary), screenshots/
 eval/        questions.jsonl, gold_check.csv, gold_audit.csv, judge_check.csv
 ```
