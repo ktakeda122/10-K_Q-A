@@ -14,7 +14,7 @@ from the data are refused or get a clarifying question. It gives no investment a
 | Experiment log: every change, including what failed | [`docs/experiment_log.md`](docs/experiment_log.md) |
 | Repository | https://github.com/ktakeda122/10-K_Q-A |
 
-No datasets are committed. All data comes from public SEC EDGAR and is rebuilt by the scripts in about
+All data comes from public SEC EDGAR and is rebuilt by the scripts in about
 15-25 minutes (see "Build the data"); nothing needs to be fetched from the cluster.
 
 The evaluation compares this system with two baselines on the same questions:
